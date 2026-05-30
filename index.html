@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>公开多人实时协作文档</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:Microsoft YaHei;padding:2rem;background:#f4f7fa;}
+.wrap{max-width:900px;margin:0 auto;}
+h1{text-align:center;margin-bottom:1.5rem;color:#1f2937;}
+#doc{width:100%;height:500px;padding:1rem;font-size:16px;line-height:1.7;border:1px solid #d1d5db;border-radius:8px;resize:none;}
+.status{margin-top:1rem;text-align:center;font-size:14px;color:#6b7280;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>公开多人实时协作文档</h1>
+<textarea id="doc" placeholder="多人同时编辑，异地实时同步（公开房间）"></textarea>
+<div class="status" id="tip">连接中...</div>
+</div>
+
+<script>
+const doc=document.getElementById('doc');
+const tip=document.getElementById('tip');
+const roomId="public-room-20260530"; // 公开房间，所有人进同一房间
+
+// 国内可用公共WebSocket（稳）
+const ws=new WebSocket("wss://ws.ifelse.io");
+
+ws.onopen=() => {
+  tip.innerText="✅ 已连接，可开始协作（公开房间）";
+  ws.send(JSON.stringify({type:"join",room:roomId}));
+};
+
+ws.onmessage=(e) => {
+  try{
+    const data=JSON.parse(e.data);
+    if (data.type === "update" && data.room === roomId) {
+      doc.value=data.content;
+    }
+  }catch(err){}
+};
+
+ws.onclose=() => {
+  tip.innerText="❌ 连接断开，3秒后重连...";
+  setTimeout(() => window.location.reload(), 3000);
+};
+
+doc.oninput=() => {
+  if (ws.readyState === 1) {
+    ws.send(JSON.stringify({
+      type:"update",
+      room:roomId,
+      content:doc.value
+    }));
+  }
+};
+</script>
+</body>
+</html>
